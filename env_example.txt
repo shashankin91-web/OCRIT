@@ -1,0 +1,56 @@
+# Copy this file to ".env" in the same folder, then fill in the two models.
+#   Windows:  copy env_example.txt .env
+#   Linux:    cp env_example.txt .env
+
+# ============================================================
+# 1. OCR model - reads images, scanned pages and pictures
+#    Any OpenAI-compatible model that accepts images (vLLM).
+#    Until a dedicated OCR model is deployed, put the Qwen vision endpoint here.
+# ============================================================
+OCR_BASE_URL=http://10.87.145.134:8006/v1
+OCR_API_KEY=your-internal-key-here
+OCR_MODEL=qwen3.5-9b
+# Leave empty for Qwen / general vision models (a built-in OCR prompt is used).
+# Set it only if your OCR model expects its own prompt, e.g.  OCR_PROMPT=OCR:
+OCR_PROMPT=
+
+# ============================================================
+# 2. Q&A model - answers questions about the document (Qwen)
+# ============================================================
+QA_BASE_URL=http://10.87.145.134:8006/v1
+QA_API_KEY=your-internal-key-here
+QA_MODEL=qwen3.5-9b
+
+
+# ------------------------------------------------------------
+# Everything below is optional. The defaults are fine; change only if needed.
+# ------------------------------------------------------------
+
+# Pages read by the OCR model in parallel per job (keep at or below what the server handles).
+# OCR_CONCURRENCY=8
+# OCR_MAX_IMAGE_PX=1600
+# OCR_MAX_OUTPUT_TOKENS=6144
+# OCR_TIMEOUT_SEC=240
+
+# Document text sent to the Q&A model with one question; bigger documents are searched first.
+# QA_CONTEXT_WINDOW=131072
+# QA_MAX_CONTEXT_TOKENS=60000
+
+# Read text inside pictures on normal (digital) PDF pages.
+# PDF_OCR_PICTURES=true
+
+# Digital PDF pages that hold a table are read by the OCR model, which keeps rows and columns
+# (the PDF's own text order often does not). auto = pages where a table is detected,
+# all = every digital page, off = PDF's own text only. If the model fails, or its reading holds less
+# than PDF_TABLE_MIN_COVERAGE of the page's own words, the page keeps the PDF's own text.
+# PDF_TABLE_PAGES=auto
+# PDF_TABLE_MIN_COVERAGE=0.8
+
+# Worker processes that read large PDFs (0 = CPU cores - 1, max 8). PDFs under 60 pages use one process.
+# PARSE_WORKERS=0
+# PARSE_PARALLEL_MIN_PAGES=60
+
+# MAX_UPLOAD_MB=100
+# MAX_PAGES=900
+# Uploaded files and results are deleted this many hours after the job ends (0 = never).
+# JOB_RETENTION_HOURS=24

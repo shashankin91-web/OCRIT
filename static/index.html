@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCR IT</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%234f46e5'/%3E%3Cpath d='M9 8h10l5 5v11a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V10a2 2 0 0 1 2-2z' fill='%23fff'/%3E%3Cpath d='M11 15h10M11 19h10M11 23h6' stroke='%234f46e5' stroke-width='1.8'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true"></span>
+    <div>
+      <h1>OCR IT</h1>
+      <p class="sub">Upload any PDF, image or Office file: get its text as Markdown, HTML, TXT or JSON, and ask questions answered only from the document, with page and line citations.</p>
+    </div>
+  </div>
+  <div class="health" id="health" title="Model status">
+    <span class="dot" id="h-ocr"></span><span>OCR model</span>
+    <span class="dot" id="h-qa"></span><span>Q&amp;A model</span>
+  </div>
+</header>
+
+<main class="layout">
+  <!-- ============ request ============ -->
+  <section class="panel request" aria-labelledby="req-title">
+    <h2 id="req-title">New request</h2>
+
+    <label class="drop" id="drop" tabindex="0">
+      <input type="file" id="file" hidden
+             accept=".pdf,.png,.jpg,.jpeg,.tif,.tiff,.bmp,.gif,.webp,.heic,.heif,.avif,.jp2,.docx,.pptx,.xlsx,.csv">
+      <span class="drop-icon" aria-hidden="true"></span>
+      <span class="drop-main" id="drop-main">Drop a file here or <u>browse</u></span>
+      <span class="drop-hint" id="drop-hint">PDF, images, DOCX, PPTX, XLSX, CSV · up to <span id="lim-mb">100</span> MB · <span id="lim-pg">900</span> pages</span>
+    </label>
+
+    <div class="row two">
+      <div class="field">
+        <label for="doc_type">Document type</label>
+        <select id="doc_type"></select>
+      </div>
+      <div class="field">
+        <label>Output format</label>
+        <div class="seg" id="fmt" role="radiogroup" aria-label="Output format">
+          <button type="button" role="radio" data-v="md" aria-checked="true">MD</button>
+          <button type="button" role="radio" data-v="html" aria-checked="false">HTML</button>
+          <button type="button" role="radio" data-v="txt" aria-checked="false">TXT</button>
+          <button type="button" role="radio" data-v="json" aria-checked="false">JSON</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <label>Send the file as</label>
+      <div class="seg" id="mode" role="radiogroup" aria-label="Send the file as">
+        <button type="button" role="radio" data-v="file" aria-checked="true">File upload</button>
+        <button type="button" role="radio" data-v="base64" aria-checked="false">Base64 (JSON)</button>
+      </div>
+      <p class="hint" id="mode-hint">Multipart upload, like <code>curl -F file=@…</code>.</p>
+    </div>
+
+    <div class="field" id="b64-panel" hidden>
+      <label for="b64-text">Base64 text</label>
+      <textarea id="b64-text" class="b64-text" rows="5" spellcheck="false"
+                placeholder="Paste the Base64 of a document here, e.g.  JVBERi0xLjQKJdPr6eEK…   (a data:…;base64, URL also works)"></textarea>
+      <div class="b64-tools">
+        <button type="button" class="ghost small" id="b64-load">Load .txt file</button>
+        <button type="button" class="ghost small" id="b64-clear">Clear</button>
+        <input type="file" id="b64-file" accept=".txt,.b64,.base64,text/plain" hidden>
+      </div>
+      <p class="hint" id="b64-info">Sent exactly as given, in the JSON field <code>data</code>.</p>
+    </div>
+
+    <div class="field">
+      <label for="prompt">Prompt</label>
+      <textarea id="prompt" rows="3" placeholder="e.g.  OCR this    ·    OCR this and list the key dates"></textarea>
+      <div class="chips" id="examples">
+        <button type="button" class="chip">OCR this</button>
+        <button type="button" class="chip">What is the total amount and the date?</button>
+      </div>
+      <p class="hint">OCR always runs. If the prompt also asks something, it is answered from the document only.</p>
+    </div>
+
+    <div class="error" id="form-error" hidden></div>
+    <button class="primary" id="run" type="button">Run</button>
+
+    <details class="curl">
+      <summary>Use this request from curl or Postman</summary>
+      <div class="seg shell" id="shell" role="radiogroup" aria-label="Shell the curl command is for">
+        <button type="button" role="radio" data-v="powershell" aria-checked="false">Windows PowerShell</button>
+        <button type="button" role="radio" data-v="cmd" aria-checked="false">Windows cmd</button>
+        <button type="button" role="radio" data-v="bash" aria-checked="false">Linux / macOS / Git Bash</button>
+      </div>
+      <div class="curl-box">
+        <pre id="curl-cmd"></pre>
+        <button type="button" class="ghost small" id="copy-curl">Copy</button>
+      </div>
+      <div class="b64-body" id="b64-body" hidden>
+        <p class="hint">The JSON body <code>ocr-request.json</code> looks like this (Base64 shortened):</p>
+        <pre id="b64-preview"></pre>
+        <div class="api-actions">
+          <button type="button" class="ghost small" id="dl-body">Download ocr-request.json</button>
+          <button type="button" class="ghost small" id="copy-body">Copy JSON body</button>
+        </div>
+      </div>
+      <div class="api-actions">
+        <button type="button" class="ghost small" id="dl-postman">Download Postman collection</button>
+        <button type="button" class="ghost small" id="copy-postman">Copy collection</button>
+      </div>
+      <p class="hint">Pick the shell you paste into: each one breaks lines and quotes text differently, and in
+        Windows PowerShell plain <code>curl</code> is not curl (the command uses <code>curl.exe</code>).
+        Run it in the folder that holds the file, or write the file's full path after <code>@</code>.
+        <code>?wait=true</code> returns the result in one call; without it you get a <code>job_id</code> to poll at <code>/jobs/{job_id}</code>.
+        API reference: <a href="/docs" target="_blank" rel="noopener">/docs</a></p>
+      <p class="hint">Postman: <b>Import</b> the downloaded file (or <b>Import → Raw text</b> and paste after
+        <b>Copy collection</b>), then pick your file in the <b>file</b> field of the upload request.
+        The Base64 request contains the Base64 text you pasted or loaded (up to 10 MB); otherwise paste it into
+        its <code>data</code> field. The field can also be named <code>file_base64</code>.</p>
+    </details>
+
+    <div class="recent">
+      <div class="recent-head"><h3>Recent jobs</h3><button type="button" class="ghost small" id="refresh-jobs">Refresh</button></div>
+      <ul id="jobs" class="jobs"></ul>
+    </div>
+  </section>
+
+  <!-- ============ result ============ -->
+  <section class="panel result" aria-live="polite">
+    <div class="empty" id="empty">
+      <div class="empty-art" aria-hidden="true"></div>
+      <h2>No document yet</h2>
+      <p>Attach a file, write a prompt and press <b>Run</b>. Results, answers and downloads appear here.</p>
+    </div>
+
+    <div id="progress" class="progress" hidden>
+      <div class="progress-head">
+        <h2 id="prog-title">Working…</h2>
+        <span class="elapsed" id="elapsed">0 s</span>
+      </div>
+      <ol class="steps" id="steps">
+        <li data-s="upload">Upload</li>
+        <li data-s="parse">Read document</li>
+        <li data-s="render">Write outputs</li>
+        <li data-s="answer">Answer</li>
+      </ol>
+      <div class="bar"><span id="bar"></span></div>
+      <p class="prog-msg" id="prog-msg"></p>
+    </div>
+
+    <div id="failed" class="failed" hidden></div>
+
+    <div id="out" hidden>
+      <div class="summary" id="summary"></div>
+      <details class="warnings" id="warnings" hidden><summary id="warn-title"></summary><ul id="warn-list"></ul></details>
+
+      <div id="answers-wrap" hidden>
+        <h2 class="sec">Answers</h2>
+        <div id="answers"></div>
+      </div>
+
+      <div class="doc-head">
+        <h2 class="sec">Parsed document</h2>
+        <div class="downloads" id="downloads"></div>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="preview" aria-selected="true">Preview</button>
+        <button role="tab" data-tab="raw" aria-selected="false" id="raw-tab">Output</button>
+        <button role="tab" data-tab="lines" aria-selected="false">Lines &amp; search</button>
+        <button role="tab" data-tab="pages" aria-selected="false">Pages</button>
+      </div>
+      <div class="tabpanel" data-panel="preview">
+        <div class="raw-tools">
+          <label class="check"><input type="checkbox" id="show-ln"> Show line numbers</label>
+          <span class="hint" id="preview-note"></span>
+        </div>
+        <div id="preview" class="preview" aria-label="Document preview"></div>
+      </div>
+      <div class="tabpanel" data-panel="raw" hidden>
+        <div class="raw-tools"><button type="button" class="ghost small" id="copy-raw">Copy</button><span class="hint" id="raw-note"></span></div>
+        <pre id="raw" class="raw"></pre>
+      </div>
+      <div class="tabpanel" data-panel="lines" hidden>
+        <div class="line-tools">
+          <select id="page-pick" aria-label="Page"></select>
+          <input type="search" id="search" placeholder="Search the whole document…" aria-label="Search">
+        </div>
+        <ul class="hits" id="hits" hidden></ul>
+        <div class="lines big" id="page-lines"></div>
+      </div>
+      <div class="tabpanel" data-panel="pages" hidden>
+        <table class="pages"><thead><tr><th>Page</th><th>Status</th><th>Read by</th><th>Lines</th><th>Note</th></tr></thead>
+          <tbody id="pages-body"></tbody></table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="/static/app.js"></script>
+</body>
+</html>
